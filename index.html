@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Prime Coin Toss – Rewards</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; background: #f9f9f9; }
+    h1 { color: #333; }
+    #coin { width: 150px; height: 150px; margin: 20px auto; background: gold; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2);}
+    button { padding: 12px 20px; margin: 10px; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; }
+    #withdraw { display:none; background: green; color: white; animation: pulse 1.5s infinite; }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    .channel { margin: 10px 0; }
+    input { padding: 10px; width: 80%; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>🎲 Prime Coin Toss</h1>
+  <div id="coin">Flip</div>
+  <p id="result"></p>
+  <button id="withdraw">Withdraw</button>
+
+  <div id="withdraw-section" style="display:none;">
+    <h2>📢 Join Channels</h2>
+    <div id="channels"></div>
+    <input type="text" id="upi" placeholder="Enter your UPI ID">
+    <br>
+    <button onclick="applyWithdrawal()">Apply</button>
+    <p id="status"></p>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+  <script>
+    // 🔑 Firebase Config (replace with your project keys)
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "SENDER_ID",
+      appId: "APP_ID"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const coin = document.getElementById("coin");
+    const result = document.getElementById("result");
+    const withdrawBtn = document.getElementById("withdraw");
+    const withdrawSection = document.getElementById("withdraw-section");
+    const channelsDiv = document.getElementById("channels");
+
+    // Load channels from Firebase
+    firebase.database().ref("channels").on("value", snap => {
+      channelsDiv.innerHTML = "";
+      snap.forEach(child => {
+        let data = child.val();
+        let div = document.createElement("div");
+        div.className = "channel";
+        div.innerHTML = `<a href="${data.link}" target="_blank">👉 ${data.title}</a>`;
+        channelsDiv.appendChild(div);
+      });
+    });
+
+    coin.onclick = () => {
+      let side = Math.random() > 0.5 ? "Heads" : "Tails";
+      result.innerHTML = `It’s ${side}! 🎉<br><b>You Win ₹300</b>`;
+      withdrawBtn.style.display = "inline-block";
+      // Save user
+      let uid = Date.now();
+      db.ref("users/"+uid).set({joined:true});
+    };
+
+    withdrawBtn.onclick = () => {
+      withdrawSection.style.display = "block";
+      withdrawBtn.style.display = "none";
+    };
+
+    function applyWithdrawal(){
+      let upi = document.getElementById("upi").value;
+      if(upi.trim()===""){ alert("Enter UPI ID"); return; }
+      let reqId = Date.now();
+      db.ref("withdrawals/"+reqId).set({
+        upi: upi,
+        amount: 300,
+        status: "Pending"
+      });
+      document.getElementById("status").innerHTML = "✅ Withdrawal Successful, Please Wait 2-3 Hours";
+    }
+  </script>
+</body>
+</html>
